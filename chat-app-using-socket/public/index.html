@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+
+    <!-- Google Fonts & Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- Materialize CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: #f5f5f5;
+            font-family: 'Roboto', sans-serif;
+            padding: 30px;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #3949ab;
+        }
+
+        #login-box, #chat-box {
+            max-width: 500px;
+            margin: 40px auto;
+            padding: 25px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        #message-box {
+            max-width: 500px;
+            margin: 20px auto;
+            padding: 15px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+            min-height: 200px;
+            overflow-y: auto;
+        }
+
+        input[type="text"] {
+            border-bottom: 2px solid #3949ab !important;
+        }
+
+        button {
+            background-color: #3949ab;
+            border-radius: 25px;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background-color: #303f9f;
+        }
+
+        #typing {
+            color: #757575;
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        #message-box p {
+            background: #e8eaf6;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 8px 0;
+        }
+
+        #Count {
+            color: #1e88e5;
+        }
+    </style>
+</head>
+<body>
+
+    <h1><i class="material-icons">chat</i> Chat App</h1>
+    <h2>Live Users: <span id="Count">0</span></h2>
+
+    <div id="message-box"></div>
+
+    <div id="chat-box">
+        <h5 class="center-align">Message Box</h5>
+        <div class="input-field">
+            <input onfocus="startTyping()" onblur="stopTyping()" type="text" id="message" placeholder="Type your message...">
+            <p id="typing"></p>
+        </div>
+        <div class="center-align">
+            <button class="btn waves-effect waves-light" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <div id="login-box">
+        <h5 class="center-align">Join the Chat</h5>
+        <div class="input-field">
+            <input type="text" id="username" placeholder="Enter your username">
+        </div>
+        <div class="center-align">
+            <button class="btn waves-effect waves-light" onclick="joinChat()">Join Chat</button>
+        </div>
+    </div>
+
+    <!-- Socket.io -->
+    <script src="/socket.io/socket.io.js"></script>
+    <!-- Materialize JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+
+    <script>
+        document.getElementById('chat-box').style.display = "none";
+        const socket = io();
+
+        socket.on('users-count', (count) => {
+            document.getElementById('Count').innerText = count;
+        });
+
+        function joinChat() {
+            const username = document.getElementById('username').value;
+            if (!username.trim()) return M.toast({html: 'Please enter a username'});
+            socket.emit('new-user-joined', username);
+            document.getElementById('username').value = "";
+            document.getElementById('login-box').style.display = "none";
+            document.getElementById('chat-box').style.display = "block";
+        }
+
+        function sendMessage() {
+            const message = document.getElementById('message').value;
+            if (!message.trim()) return;
+            socket.emit('send-message', message);
+            document.getElementById('message').value = "";
+        }
+
+        socket.on('receive-message', (data) => {
+            const p = document.createElement('p');
+            p.innerText = `${data.username}: ${data.message}`;
+            document.getElementById('message-box').appendChild(p);
+            document.getElementById('message-box').scrollTop = document.getElementById('message-box').scrollHeight;
+        });
+
+        function startTyping() {
+            socket.emit('start-typing');
+        }
+
+        socket.on('user-typing', (username) => {
+            document.getElementById('typing').innerText = `${username} is typing...`;
+        });
+
+        function stopTyping() {
+            socket.emit('stop-typing');
+        }
+
+        socket.on('user-stopped-typing', () => {
+            document.getElementById('typing').innerText = "";
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>users-crud-app-using-socket</title>
+</head>
+<body>
+
+    <h1>users-crud-app-using-socket</h1>
+
+    <div id="edit-box">
+        Id :- <input type="text" id="id" disabled><br><br>
+        Name :- <input type="text" id="updatedName"><br><br>
+        Email :- <input type="text" id="updatedEmail"><br><br>
+        <button onclick="updateUser()">Edit User</button>
+    </div>
+
+    <div id="add-box">
+        <h1>Add User</h1>
+        Enter Name :- <input type="text" id="name"><br><br>
+        Enter Email :- <input type="text" id="email"><br><br>
+        <button onclick="addUser()">Add</button>
+    </div>
+
+    <div>
+        <table border="1" cellpadding="8">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Edit</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+            <tbody id="result"></tbody>
+        </table>
+    </div>
+    
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        // Hide edit box initially
+        document.getElementById('edit-box').style.display = 'none';
+
+        // Display user list
+        socket.on('users', (data) => {
+            const result = document.getElementById('result');
+            result.innerHTML = '';
+            data.forEach((user) => {
+                result.innerHTML += `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.name}</td>
+                        <td>${user.email}</td>
+                        <td><button onclick="editUser(${user.id}, '${user.name}', '${user.email}')">Edit</button></td>
+                        <td><button onclick="deleteUser(${user.id})">Delete</button></td>
+                    </tr>
+                `;
+            });
+        });
+
+        // Add user
+        function addUser() {
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!name || !email) return alert("Please fill all fields!");
+
+            socket.emit('addUser', { name, email });
+
+            document.getElementById('name').value = '';            
+            document.getElementById('email').value = '';            
+        }
+
+        // Delete user
+        function deleteUser(id) {
+            socket.emit('delete-user', Number(id));
+        }
+
+        // Show edit box
+        function editUser(id, name, email) {
+            document.getElementById('edit-box').style.display = 'block';
+            document.getElementById('add-box').style.display = 'none';
+            document.getElementById('id').value = id;
+            document.getElementById('updatedName').value = name;
+            document.getElementById('updatedEmail').value = email;
+        }
+
+        // Update user
+        function updateUser() {
+            const id = Number(document.getElementById('id').value);
+            const name = document.getElementById('updatedName').value.trim();
+            const email = document.getElementById('updatedEmail').value.trim();
+
+            if (!name || !email) return alert("Please fill all fields!");
+
+            socket.emit('update-user', { id, name, email });
+
+            document.getElementById('edit-box').style.display = 'none';
+            document.getElementById('add-box').style.display = 'block';
+            document.getElementById('id').value = '';
+            document.getElementById('updatedName').value = '';
+            document.getElementById('updatedEmail').value = '';
+        }
+    </script>
+</body>
+</html>
